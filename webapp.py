@@ -171,6 +171,7 @@ def analyser(activites, commentaires, opportunites, taches):
             en_retard = [d for d in dates_taches if d and d < aujourdhui]
             futures = [d for d in dates_taches if d and d >= aujourdhui]
             sans_date = [d for d in dates_taches if not d]
+            ouvertes = len(dates_taches)
             prochaine = min(futures) if futures else None
             inactives.append({
                 "priorite": priorite,
@@ -184,6 +185,7 @@ def analyser(activites, commentaires, opportunites, taches):
                 "dernier_commentaire": lc.isoformat() if lc else "—",
                 "jours_commentaire": "—" if j_com is None else j_com,
                 "actions_total": nb_actions,
+                "taches_ouvertes": ouvertes,
                 "taches_en_retard": len(en_retard),
                 "taches_futures": len(futures) + len(sans_date),
                 "prochaine_tache": prochaine.isoformat() if prochaine else "—",
@@ -255,7 +257,7 @@ class Handler(BaseHTTPRequestHandler):
 
         champs = ["priorite", "id", "identifiant", "client", "nom", "collaborateur",
                   "derniere_activite", "jours_activite", "dernier_commentaire", "jours_commentaire",
-                  "actions_total", "taches_en_retard", "taches_futures", "prochaine_tache", "probleme"]
+                  "actions_total", "taches_ouvertes", "taches_en_retard", "taches_futures", "prochaine_tache", "probleme"]
         buf = io.StringIO()
         w = csv.DictWriter(buf, delimiter=";", fieldnames=champs)
         w.writeheader()
@@ -268,7 +270,7 @@ class Handler(BaseHTTPRequestHandler):
             f'<td>{esc(r["nom"])}</td><td>{esc(r["collaborateur"])}</td>'
             f'<td>{esc(r["derniere_activite"])}</td><td>{esc(r["jours_activite"])}</td>'
             f'<td>{esc(r["dernier_commentaire"])}</td><td>{esc(r["jours_commentaire"])}</td>'
-            f'<td>{esc(r["actions_total"])}</td><td>{esc(r["taches_en_retard"])}</td>'
+            f'<td>{esc(r["actions_total"])}</td><td>{esc(r["taches_ouvertes"])}</td><td>{esc(r["taches_en_retard"])}</td>'
             f'<td>{esc(r["taches_futures"])}</td><td>{esc(r["prochaine_tache"])}</td>'
             f'<td>{esc(r["probleme"])}</td></tr>'
             for r in inactives)
@@ -284,7 +286,7 @@ class Handler(BaseHTTPRequestHandler):
   <div id="results"><table>
   <tr><th>Prio</th><th>ID</th><th>Identifiant</th><th>Client</th><th>Nom</th><th>Collaborateur</th>
   <th>Dernière activité</th><th>Jours</th><th>Dernier commentaire</th><th>Jours</th>
-  <th>Actions</th><th>Tâches en retard</th><th>Tâches futures</th><th>Prochaine tâche</th><th>Problème</th></tr>
+  <th>Actions</th><th>Tâches ouvertes</th><th>En retard</th><th>Futures</th><th>Prochaine tâche</th><th>Problème</th></tr>
   {lignes}</table></div>
 </section>"""
         self.send_response(200)

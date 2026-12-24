@@ -198,6 +198,7 @@ def main():
                 "jours_activite": "" if j_act is None else j_act,
                 "dernier_commentaire": lc.isoformat() if lc else "",
                 "jours_commentaire": "" if j_com is None else j_com,
+                "taches_ouvertes": len(liste_taches),
                 "taches_en_retard": len(en_retard),
                 "taches_futures": len(futures) + len(sans_date),
                 "prochaine_tache": prochaine.isoformat() if prochaine else "",
@@ -213,7 +214,7 @@ def main():
             "priorite", "id", "identifiant", "client", "nom", "collaborateur",
             "derniere_activite", "jours_activite",
             "dernier_commentaire", "jours_commentaire",
-            "actions_total", "taches_en_retard", "taches_futures", "prochaine_tache", "probleme"])
+            "actions_total", "taches_ouvertes", "taches_en_retard", "taches_futures", "prochaine_tache", "probleme"])
         w.writeheader()
         w.writerows(inactives)
 
