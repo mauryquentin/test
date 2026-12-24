@@ -134,6 +134,8 @@
 "use strict";
 
 const SEUIL_JOURS = 30;
+const CREATION_MIN_JOURS = 90;  // on ignore les opportunités créées depuis moins de 90 jours
+const OPP_CREATED = "Date de création";
 
 function detectDelimiter(text) {
   const firstLine = text.split(/\r?\n/).find(l => l.trim() !== "") || "";
@@ -248,6 +250,8 @@ function analyze(opps, acts, coms, tasks, keyOppAct, keyAct, keyOppCom, keyCom, 
   const today = new Date();
   const results = [];
   opps.forEach((o, idx) => {
+    const dc = parseDateFr(o[OPP_CREATED]);
+    if (dc && daysBetween(dc, today) < CREATION_MIN_JOURS) return; // créée récemment -> ignorée
     const ka = normKey(o[keyOppAct]), kc = normKey(o[keyOppCom]);
     const la = ka ? dernierAct.get(ka) || null : null;
     const lc = kc ? dernierCom.get(kc) || null : null;
@@ -267,6 +271,7 @@ function analyze(opps, acts, coms, tasks, keyOppAct, keyAct, keyOppCom, keyCom, 
         id: o[keyOppCom] || "", identifiant: o["Identifiant"] || "",
         client: o[keyOppAct] || "", nom: o["Nom"] || "",
         collaborateur: o["Collaborateur affecté"] || "",
+        dateCreation: dc,
         lastAct: la, lastCom: lc, jAct, jCom,
         actionsTotal: nbActions,
         tachesOuvertes: datesTaches.length, tachesEnRetard: enRetard,
@@ -447,11 +452,12 @@ function renderResults(results, nonRattachees) {
 function exportCSV() {
   if (!window.__last) return;
   const headers = ["priorite", "id", "identifiant", "client", "nom", "collaborateur",
-    "derniere_activite", "jours_activite", "dernier_commentaire", "jours_commentaire",
+    "date_creation", "derniere_activite", "jours_activite", "dernier_commentaire", "jours_commentaire",
     "actions_total", "taches_ouvertes", "taches_en_retard", "taches_futures", "prochaine_tache"];
   const lines = [headers.join(";")];
   for (const r of window.__last.results) {
     lines.push([r.priorite, r.id, r.identifiant, r.client, r.nom, r.collaborateur,
+      r.dateCreation ? r.dateCreation.toISOString().slice(0, 10) : "",
       r.lastAct ? r.lastAct.toISOString().slice(0, 10) : "", r.jAct === null ? "" : r.jAct,
       r.lastCom ? r.lastCom.toISOString().slice(0, 10) : "", r.jCom === null ? "" : r.jCom,
       r.actionsTotal, r.tachesOuvertes, r.tachesEnRetard, r.tachesFutures,

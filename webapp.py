@@ -19,6 +19,8 @@ from datetime import datetime, date
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 SEUIL_JOURS = 30
+CREATION_MIN_JOURS = 90   # on ignore les opportunités créées depuis moins de 90 jours
+OPP_CREATED = "Date de création"
 
 OPP_KEY_ACT = "Client / Prospect"
 ACT_KEY = "Société"
@@ -157,6 +159,9 @@ def analyser(activites, commentaires, opportunites, taches):
 
     inactives = []
     for o in opportunites:
+        dc = parse_date(o.get(OPP_CREATED))
+        if dc and (aujourdhui - dc).days < CREATION_MIN_JOURS:
+            continue
         ka, kc = norm(o.get(OPP_KEY_ACT)), norm(o.get(OPP_KEY_COM))
         la, lc = dernier_act.get(ka), dernier_com.get(kc)
         j_act = (aujourdhui - la).days if la else None
@@ -180,6 +185,7 @@ def analyser(activites, commentaires, opportunites, taches):
                 "client": o.get(OPP_KEY_ACT, ""),
                 "nom": o.get("Nom", ""),
                 "collaborateur": o.get("Collaborateur affecté", ""),
+                "date_creation": dc.isoformat() if dc else "—",
                 "derniere_activite": la.isoformat() if la else "—",
                 "jours_activite": "—" if j_act is None else j_act,
                 "dernier_commentaire": lc.isoformat() if lc else "—",
@@ -256,7 +262,7 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         champs = ["priorite", "id", "identifiant", "client", "nom", "collaborateur",
-                  "derniere_activite", "jours_activite", "dernier_commentaire", "jours_commentaire",
+                  "date_creation", "derniere_activite", "jours_activite", "dernier_commentaire", "jours_commentaire",
                   "actions_total", "taches_ouvertes", "taches_en_retard", "taches_futures", "prochaine_tache", "probleme"]
         buf = io.StringIO()
         w = csv.DictWriter(buf, delimiter=";", fieldnames=champs)
@@ -284,7 +290,7 @@ class Handler(BaseHTTPRequestHandler):
   {"<br>Note : " + str(non_rattachees) + " tâche(s) non rattachée(s)." if non_rattachees else ""}</div>
   <p><a class="dl" href="/export.csv">⬇ Télécharger affaires_inactives.csv</a></p>
   <div id="results"><table>
-  <tr><th>Prio</th><th>ID</th><th>Identifiant</th><th>Client</th><th>Nom</th><th>Collaborateur</th>
+  <tr><th>Prio</th><th>ID</th><th>Identifiant</th><th>Client</th><th>Nom</th><th>Collaborateur</th><th>Créée le</th>
   <th>Dernière activité</th><th>Jours</th><th>Dernier commentaire</th><th>Jours</th>
   <th>Actions</th><th>Tâches ouvertes</th><th>En retard</th><th>Futures</th><th>Prochaine tâche</th><th>Problème</th></tr>
   {lignes}</table></div>

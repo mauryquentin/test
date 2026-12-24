@@ -20,6 +20,8 @@ import sys
 from datetime import datetime, date
 
 SEUIL_JOURS = 30
+CREATION_MIN_JOURS = 90   # on ignore les opportunités créées depuis moins de 90 jours
+OPP_CREATED = "Date de création"   # champ date de création dans les opportunités
 
 # Champs à adapter selon vos exports :
 OPP_KEY_ACT = "Client / Prospect"     # champ affaire côté opportunités, joint avec les activités
@@ -158,6 +160,10 @@ def main():
     aujourdhui = date.today()
     inactives = []
     for o in opportunites:
+        # On ignore les opportunités créées récemment (moins de CREATION_MIN_JOURS jours)
+        dc = parse_date(o.get(OPP_CREATED))
+        if dc and (aujourdhui - dc).days < CREATION_MIN_JOURS:
+            continue
         ka, kc = norm(o.get(OPP_KEY_ACT)), norm(o.get(OPP_KEY_COM))
         la, lc = dernier_act.get(ka), dernier_com.get(kc)
         nb_actions = act_total.get(ka, 0) + com_total.get(kc, 0)
@@ -194,6 +200,7 @@ def main():
                 "client": o.get(OPP_KEY_ACT, ""),
                 "nom": o.get("Nom", ""),
                 "collaborateur": o.get("Collaborateur affecté", ""),
+                "date_creation": dc.isoformat() if dc else "",
                 "derniere_activite": la.isoformat() if la else "",
                 "jours_activite": "" if j_act is None else j_act,
                 "dernier_commentaire": lc.isoformat() if lc else "",
@@ -212,7 +219,7 @@ def main():
     with open("affaires_inactives.csv", "w", newline="", encoding="utf-8-sig") as f:
         w = csv.DictWriter(f, delimiter=";", fieldnames=[
             "priorite", "id", "identifiant", "client", "nom", "collaborateur",
-            "derniere_activite", "jours_activite",
+            "date_creation", "derniere_activite", "jours_activite",
             "dernier_commentaire", "jours_commentaire",
             "actions_total", "taches_ouvertes", "taches_en_retard", "taches_futures", "prochaine_tache", "probleme"])
         w.writeheader()
