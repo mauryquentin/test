@@ -17,6 +17,87 @@ Sortie : affaires_inactives.csv
 """
 import csv
 import sys
+
+import zipfile
+from xml.sax.saxutils import escape as _xml_escape
+
+def _col_letter(i):
+    s = ""
+    i += 1
+    while i:
+        i, r = divmod(i - 1, 26)
+        s = chr(65 + r) + s
+    return s
+
+def write_xlsx(fileobj, headers, rows, prio_idx=0):
+    """Écrit un vrai fichier .xlsx (pur stdlib) dans fileobj (chemin ou file-like).
+    rows = liste de listes ; la colonne prio_idx (1/2/3) colore la ligne et le badge."""
+    fills = ["none", "gray125", "1F3B57", "FDECEA", "FEF6E7", "F2FAF4", "D64541", "E8A13A", "2C8A4B"]
+    cellxfs = ('<cellXfs count="8">'
+               '<xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>'
+               '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1"/>'
+               '<xf numFmtId="0" fontId="0" fillId="3" borderId="1" applyFill="1" applyBorder="1"/>'
+               '<xf numFmtId="0" fontId="0" fillId="4" borderId="1" applyFill="1" applyBorder="1"/>'
+               '<xf numFmtId="0" fontId="0" fillId="5" borderId="1" applyFill="1" applyBorder="1"/>'
+               '<xf numFmtId="0" fontId="1" fillId="6" borderId="1" applyFont="1" applyFill="1" applyBorder="1"/>'
+               '<xf numFmtId="0" fontId="1" fillId="7" borderId="1" applyFont="1" applyFill="1" applyBorder="1"/>'
+               '<xf numFmtId="0" fontId="1" fillId="8" borderId="1" applyFont="1" applyFill="1" applyBorder="1"/>'
+               '</cellXfs>')
+    fills_xml = "".join(
+        f'<fill><patternFill patternType="{"solid" if i >= 2 else ("none" if i == 0 else "gray125")}">'
+        + (f'<fgColor rgb="FF{v}"/>' if i >= 2 else "") + '</patternFill></fill>'
+        for i, v in enumerate(fills))
+    styles_xml = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                  '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+                  '<fonts count="2"><font><sz val="11"/><name val="Arial"/></font>'
+                  '<font><b/><sz val="11"/><color val="FFFFFF"/><name val="Arial"/></font></fonts>'
+                  f'<fills count="{len(fills)}">{fills_xml}</fills>'
+                  '<borders count="2"><border></border><border><left style="thin"><color val="FF999999"/></left><right style="thin"><color val="FF999999"/></right><top style="thin"><color val="FF999999"/></top><bottom style="thin"><color val="FF999999"/></bottom></border></borders>'
+                  + cellxfs + '</styleSheet>')
+
+    def cell_xml(col, row, val, style):
+        v = _xml_escape(str(val))
+        return f'<c r="{_col_letter(col)}{row}" s="{style}" t="inlineStr"><is><t xml:space="preserve">{v}</t></is></c>'
+
+    sheet_rows = ['<row r="1">' + "".join(cell_xml(c, 1, h, 1) for c, h in enumerate(headers)) + '</row>']
+    for ri, row in enumerate(rows, start=2):
+        try:
+            prio = int(row[prio_idx])
+        except (TypeError, ValueError):
+            prio = 3
+        row_style = {1: 2, 2: 3, 3: 4}.get(prio, 4)
+        badge_style = {1: 5, 2: 6, 3: 7}.get(prio, 7)
+        cells = "".join(cell_xml(ci, ri, val, badge_style if ci == prio_idx else row_style)
+                        for ci, val in enumerate(row))
+        sheet_rows.append(f'<row r="{ri}">{cells}</row>')
+    sheet_xml = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                 '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'
+                 + "".join(sheet_rows) + '</sheetData></worksheet>')
+    content_types = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                     '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+                     '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+                     '<Default Extension="xml" ContentType="application/xml"/>'
+                     '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+                     '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+                     '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>')
+    rels = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>')
+    workbook = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+                '<sheets><sheet name="Affaires inactives" sheetId="1" r:id="rId1"/></sheets></workbook>')
+    wb_rels = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+               '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+               '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+               '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>')
+    with zipfile.ZipFile(fileobj, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("[Content_Types].xml", content_types)
+        z.writestr("_rels/.rels", rels)
+        z.writestr("xl/workbook.xml", workbook)
+        z.writestr("xl/_rels/workbook.xml.rels", wb_rels)
+        z.writestr("xl/styles.xml", styles_xml)
+        z.writestr("xl/worksheets/sheet1.xml", sheet_xml)
+
 from datetime import datetime, date
 
 SEUIL_JOURS = 30
@@ -219,30 +300,8 @@ def main():
     champs_xls = ["priorite", "id", "identifiant", "client", "nom", "collaborateur",
                   "date_creation", "derniere_activite", "jours_activite", "dernier_commentaire", "jours_commentaire",
                   "actions_total", "taches_ouvertes", "taches_en_retard", "taches_futures", "prochaine_tache", "probleme"]
-    # Export Excel (.xls = HTML stylé, conserve les couleurs de l'app)
-    def esc_html(v):
-        return str(v).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-    rows_html = ""
-    for r in inactives:
-        color = {1: "#fdecea", 2: "#fef6e7", 3: "#f2faf4"}[r["priorite"]]
-        badge = {1: "#d64541", 2: "#e8a13a", 3: "#2c8a4b"}[r["priorite"]]
-        cells = [f'<td style="background:{badge};color:#fff;font-weight:bold;text-align:center">{r["priorite"]}</td>']
-        for k in ["id", "identifiant", "client", "nom", "collaborateur", "date_creation",
-                  "derniere_activite", "jours_activite", "dernier_commentaire", "jours_commentaire",
-                  "actions_total", "taches_ouvertes", "taches_en_retard", "taches_futures",
-                  "prochaine_tache", "probleme"]:
-            cells.append(f"<td>{esc_html(r[k])}</td>")
-        rows_html += f'<tr style="background:{color}">' + "".join(cells) + "</tr>\n"
-    headers_html = "".join(f"<th>{h}</th>" for h in champs_xls)
-    xls = f"""<html><head><meta charset="utf-8"><style>
-table {{ border-collapse: collapse; font-family: Arial; font-size: 11px; }}
-th, td {{ border: 1px solid #999; padding: 4px 8px; }}
-th {{ background: #1f3b57; color: #fff; }}
-</style></head><body><table>
-<tr>{headers_html}</tr>
-{rows_html}</table></body></html>"""
-    with open("affaires_inactives.xls", "w", encoding="utf-8") as f:
-        f.write(xls)
+    rows_xlsx = [[r[k] for k in champs_xls] for r in inactives]
+    write_xlsx("affaires_inactives.xlsx", champs_xls, rows_xlsx, prio_idx=0)
 
     with open("affaires_inactives.csv", "w", newline="", encoding="utf-8-sig") as f:
         w = csv.DictWriter(f, delimiter=";", fieldnames=[
@@ -263,7 +322,7 @@ th {{ background: #1f3b57; color: #fff; }}
         print(f"  Priorité {p} : {n} affaire(s)")
     if non_rattachees:
         print(f"Note : {non_rattachees} tâche(s) non rattachées à une opportunité (Liaisons sans correspondance).")
-    print("Résultats exportés dans : affaires_inactives.csv et affaires_inactives.xls (mise en forme conservée)")
+    print("Résultats exportés dans : affaires_inactives.csv et affaires_inactives.xlsx (couleurs conservées)")
 
 
 if __name__ == "__main__":
