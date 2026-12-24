@@ -3,37 +3,34 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Comparateur d'affaires - Activités / Commentaires / Opportunités</title>
+<title>Affaires inactives &gt; 30 jours — activités, commentaires, opportunités, tâches</title>
 <style>
   * { box-sizing: border-box; font-family: "Segoe UI", Arial, sans-serif; }
   body { margin: 0; background: #f4f6f8; color: #222; }
   header { background: #1f3b57; color: #fff; padding: 16px 24px; }
   header h1 { margin: 0; font-size: 20px; }
-  main { max-width: 1100px; margin: 0 auto; padding: 20px; }
+  main { max-width: 1200px; margin: 0 auto; padding: 20px; }
   section { background: #fff; border: 1px solid #dde3e8; border-radius: 8px; padding: 16px 20px; margin-bottom: 20px; }
   h2 { font-size: 16px; margin: 0 0 12px; color: #1f3b57; }
-  .files { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .files { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
   .file-box { border: 1px dashed #b9c4cd; border-radius: 6px; padding: 12px; }
   .file-box label { font-weight: 600; display: block; margin-bottom: 6px; }
   .file-box .meta { font-size: 12px; color: #5a6a76; margin-top: 6px; word-break: break-all; }
-  .cols { font-size: 11px; color: #7a8894; margin-top: 4px; max-height: 90px; overflow: auto; }
+  .cols { font-size: 11px; color: #7a8894; margin-top: 4px; max-height: 70px; overflow: auto; }
   select, button { padding: 8px 10px; border: 1px solid #b9c4cd; border-radius: 6px; font-size: 14px; background: #fff; }
   button { background: #1f6fb2; border-color: #1f6fb2; color: #fff; cursor: pointer; font-weight: 600; }
+  button:disabled { background: #9db8cc; border-color: #9db8cc; cursor: default; }
   button.secondary { background: #fff; color: #1f3b57; border-color: #1f3b57; }
-  button:hover { opacity: 0.9; }
-  .config { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; align-items: end; }
+  .config { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; align-items: end; }
   .config label { font-size: 13px; font-weight: 600; display: block; margin-bottom: 4px; }
   .config select { width: 100%; }
   .info { font-size: 13px; color: #1f3b57; background: #e8f0f8; border: 1px solid #bcd4ea; border-radius: 6px; padding: 8px 12px; margin-top: 12px; }
-  table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  th, td { border: 1px solid #dde3e8; padding: 7px 9px; text-align: left; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { border: 1px solid #dde3e8; padding: 6px 8px; text-align: left; }
   th { background: #eef2f5; position: sticky; top: 0; }
-  tr.flagged { background: #fdecea; }
-  tr.ok { background: #f2faf4; }
-  .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 700; }
-  .badge.bad { background: #d64541; color: #fff; }
-  .badge.warn { background: #e8a13a; color: #fff; }
-  .badge.good { background: #2c8a4b; color: #fff; }
+  tr.p1 { background: #fdecea; } tr.p2 { background: #fef6e7; } tr.p3 { background: #f2faf4; }
+  .badge { display: inline-block; width: 22px; text-align: center; border-radius: 50%; color: #fff; font-weight: 700; }
+  .b1 { background: #d64541; } .b2 { background: #e8a13a; } .b3 { background: #2c8a4b; }
   .stats { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; font-size: 14px; }
   .stats b { font-size: 18px; }
   .toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
@@ -42,31 +39,35 @@
 </style>
 </head>
 <body>
-<header><h1>🔍 Comparateur d'affaires — inactivité &gt; 30 jours</h1></header>
+<header><h1>🔍 Affaires inactives — ni activité ni commentaire depuis plus de 30 jours</h1></header>
 <main>
-<div id="error-banner" class="hidden" style="background:#d64541;color:#fff;padding:10px 20px;font-size:13px;white-space:pre-wrap"></div>
-<div id="ready-indicator" style="font-size:11px;color:#7a8894;padding:4px 0">chargement du script…</div>
 
   <section>
-    <h2>1. Charger les 3 fichiers CSV</h2>
+    <h2>1. Charger les 4 fichiers CSV</h2>
     <div class="files">
       <div class="file-box" id="box-activites">
         <label for="f-activites">📋 Activités</label>
         <input type="file" id="f-activites">
-        <div class="meta" id="m-activites">Aucun fichier (cliquer ou glisser-déposer)</div>
+        <div class="meta" id="m-activites">Aucun fichier</div>
         <div class="cols" id="c-activites"></div>
       </div>
       <div class="file-box" id="box-commentaires">
         <label for="f-commentaires">💬 Commentaires</label>
         <input type="file" id="f-commentaires">
-        <div class="meta" id="m-commentaires">Aucun fichier (cliquer ou glisser-déposer)</div>
+        <div class="meta" id="m-commentaires">Aucun fichier</div>
         <div class="cols" id="c-commentaires"></div>
       </div>
       <div class="file-box" id="box-opportunites">
-        <label for="f-opportunites">💼 Opportunités (affaires)</label>
+        <label for="f-opportunites">💼 Opportunités</label>
         <input type="file" id="f-opportunites">
-        <div class="meta" id="m-opportunites">Aucun fichier (cliquer ou glisser-déposer)</div>
+        <div class="meta" id="m-opportunites">Aucun fichier</div>
         <div class="cols" id="c-opportunites"></div>
+      </div>
+      <div class="file-box" id="box-taches">
+        <label for="f-taches">✅ Tâches (task.csv)</label>
+        <input type="file" id="f-taches">
+        <div class="meta" id="m-taches">Aucun fichier</div>
+        <div class="cols" id="c-taches"></div>
       </div>
     </div>
   </section>
@@ -77,19 +78,19 @@
     <br>
     <div class="config">
       <div>
-        <label for="sel-key-opp-act">Champ affaire dans OPPORTUNITÉS (jointure avec les activités)</label>
+        <label for="sel-key-opp-act">Opportunités → Activités : champ OPPORTUNITÉS</label>
         <select id="sel-key-opp-act"></select>
       </div>
       <div>
-        <label for="sel-key-act">Champ correspondant dans les ACTIVITÉS</label>
+        <label for="sel-key-act">champ correspondant dans ACTIVITÉS</label>
         <select id="sel-key-act"></select>
       </div>
       <div>
-        <label for="sel-key-opp-com">Champ affaire dans OPPORTUNITÉS (jointure avec les commentaires)</label>
+        <label for="sel-key-opp-com">Opportunités → Commentaires : champ OPPORTUNITÉS</label>
         <select id="sel-key-opp-com"></select>
       </div>
       <div>
-        <label for="sel-key-com">Champ correspondant dans les COMMENTAIRES</label>
+        <label for="sel-key-com">champ correspondant dans COMMENTAIRES</label>
         <select id="sel-key-com"></select>
       </div>
       <div>
@@ -100,18 +101,24 @@
         <label for="sel-date-com">Champ date dans les commentaires</label>
         <select id="sel-date-com"></select>
       </div>
+      <div>
+        <label for="sel-date-tache">Champ date dans les tâches</label>
+        <select id="sel-date-tache"></select>
+      </div>
+      <div>
+        <label for="sel-link-tache">Champ de liaison dans les tâches</label>
+        <select id="sel-link-tache"></select>
+      </div>
     </div>
     <br>
-    <button id="btn-analyse" disabled>Analyser (en attente des 3 fichiers…)</button>
-    <span id="btn-hint" class="meta" style="font-size:12px;color:#5a6a76"></span>
+    <button id="btn-analyse" disabled>Analyser (en attente des 4 fichiers…)</button>
   </section>
 
   <section id="result-section" class="hidden">
     <h2>3. Résultats</h2>
     <div class="stats" id="stats"></div>
     <div class="toolbar">
-      <label><input type="checkbox" id="chk-flagged" checked> Afficher uniquement les affaires signalées</label>
-      <button class="secondary" id="btn-export">Exporter les affaires signalées (CSV)</button>
+      <button class="secondary" id="btn-export">Exporter les affaires inactives (CSV)</button>
     </div>
     <div id="results">
       <table>
@@ -139,8 +146,8 @@ function detectDelimiter(text) {
   return best;
 }
 
-function parseCSV(text, delimiter) {
-  const sep = delimiter || detectDelimiter(text);
+function parseCSV(text) {
+  const sep = detectDelimiter(text);
   const rows = [];
   let row = [], field = "", inQuotes = false;
   for (let i = 0; i < text.length; i++) {
@@ -183,99 +190,116 @@ function parseDateFr(str) {
   return isNaN(d.getTime()) ? null : d;
 }
 
-function normKey(v) {
-  return String(v || "").trim().toLowerCase();
-}
-
-function daysBetween(d1, d2) {
-  return Math.floor((d2 - d1) / 86400000);
-}
-
+function normKey(v) { return String(v || "").trim().toLowerCase(); }
+function daysBetween(d1, d2) { return Math.floor((d2 - d1) / 86400000); }
 function fmtDate(d) {
   if (!d) return "—";
   const p = n => String(n).padStart(2, "0");
   return p(d.getDate()) + "/" + p(d.getMonth() + 1) + "/" + d.getFullYear();
 }
-
-function analyze(opps, acts, coms, keyOppAct, keyAct, keyOppCom, keyCom, actDateField, comDateField) {
-  const lastAct = new Map();
-  let actSansDate = 0, actSansCle = 0;
-  for (const a of acts) {
-    const key = normKey(a[keyAct]);
-    if (!key) { actSansCle++; continue; }
-    const d = parseDateFr(a[actDateField]);
-    if (!d) { actSansDate++; continue; }
-    if (!lastAct.has(key) || d > lastAct.get(key)) lastAct.set(key, d);
+function clesOpp(o) {
+  const cles = new Set();
+  for (const k of ["Identifiant", "ID Sellsy", "Client / Prospect", "Nom contact", "Civilité contact", "Prénom contact"]) {
+    const v = normKey(o[k]);
+    if (v) cles.add(v);
   }
-  const lastCom = new Map();
-  let comSansDate = 0, comSansCle = 0;
+  const pn = normKey(o["Prénom contact"]), nc = normKey(o["Nom contact"]);
+  if (pn && nc) cles.add(pn + " " + nc);
+  return cles;
+}
+
+function analyze(opps, acts, coms, tasks, keyOppAct, keyAct, keyOppCom, keyCom, dAct, dCom, dTask, linkTask) {
+  const dernierAct = new Map(), actTotal = new Map();
+  for (const a of acts) {
+    const k = normKey(a[keyAct]);
+    const d = parseDateFr(a[dAct]);
+    if (k && d) {
+      if (!dernierAct.has(k) || d > dernierAct.get(k)) dernierAct.set(k, d);
+      actTotal.set(k, (actTotal.get(k) || 0) + 1);
+    }
+  }
+  const dernierCom = new Map(), comTotal = new Map();
   for (const c of coms) {
-    const key = normKey(c[keyCom]);
-    if (!key) { comSansCle++; continue; }
-    const d = parseDateFr(c[comDateField]);
-    if (!d) { comSansDate++; continue; }
-    if (!lastCom.has(key) || d > lastCom.get(key)) lastCom.set(key, d);
+    const k = normKey(c[keyCom]);
+    const d = parseDateFr(c[dCom]);
+    if (k && d) {
+      if (!dernierCom.has(k) || d > dernierCom.get(k)) dernierCom.set(k, d);
+      comTotal.set(k, (comTotal.get(k) || 0) + 1);
+    }
+  }
+  const tachesParOpp = new Map();
+  let nonRattachees = 0;
+  for (const t of tasks) {
+    const d = parseDateFr(t[dTask]);
+    const tokens = String(t[linkTask] || "").split(",").map(normKey).filter(x => x);
+    let trouve = false;
+    for (const o of opps) {
+      if (tokens.length && [...clesOpp(o)].some(c => tokens.includes(c))) {
+        const id = opps.indexOf(o);
+        if (!tachesParOpp.has(id)) tachesParOpp.set(id, []);
+        tachesParOpp.get(id).push(d);
+        trouve = true;
+        break;
+      }
+    }
+    if (!trouve) nonRattachees++;
   }
 
   const today = new Date();
   const results = [];
-  for (const o of opps) {
-    const key = o[keyOppCom];
-    const nkAct = normKey(o[keyOppAct]);
-    const nkCom = normKey(o[keyOppCom]);
-    const la = nkAct ? lastAct.get(nkAct) || null : null;
-    const lc = nkCom ? lastCom.get(nkCom) || null : null;
+  opps.forEach((o, idx) => {
+    const ka = normKey(o[keyOppAct]), kc = normKey(o[keyOppCom]);
+    const la = ka ? dernierAct.get(ka) || null : null;
+    const lc = kc ? dernierCom.get(kc) || null : null;
     const jAct = la ? daysBetween(la, today) : null;
     const jCom = lc ? daysBetween(lc, today) : null;
-    const actInactif = (jAct === null || jAct > SEUIL_JOURS);
-    const comInactif = (jCom === null || jCom > SEUIL_JOURS);
-    results.push({
-      row: o, key,
-      lastAct: la, lastCom: lc, jAct, jCom,
-      actInactif, comInactif,
-      flagged: actInactif || comInactif
-    });
-  }
-  return {
-    results,
-    stats: {
-      total: opps.length,
-      flagged: results.filter(r => r.flagged).length,
-      actInactif: results.filter(r => r.actInactif).length,
-      comInactif: results.filter(r => r.comInactif).length,
-      actSansDate, comSansDate, actSansCle, comSansCle
+    const actInactif = jAct === null || jAct > SEUIL_JOURS;
+    const comInactif = jCom === null || jCom > SEUIL_JOURS;
+    if (actInactif && comInactif) {
+      const nbActions = (actTotal.get(ka) || 0) + (comTotal.get(kc) || 0);
+      const priorite = nbActions === 0 ? 1 : (nbActions <= 3 ? 2 : 3);
+      const datesTaches = tachesParOpp.get(idx) || [];
+      const enRetard = datesTaches.filter(d => d && d < today).length;
+      const futures = datesTaches.filter(d => d && d >= today);
+      const prochaine = futures.length ? new Date(Math.min(...futures)) : null;
+      results.push({
+        priorite, row: o,
+        id: o[keyOppCom] || "", identifiant: o["Identifiant"] || "",
+        client: o[keyOppAct] || "", nom: o["Nom"] || "",
+        collaborateur: o["Collaborateur affecté"] || "",
+        lastAct: la, lastCom: lc, jAct, jCom,
+        actionsTotal: nbActions,
+        tachesOuvertes: datesTaches.length, tachesEnRetard: enRetard,
+        tachesFutures: futures.length + datesTaches.filter(d => !d).length,
+        prochaineTache: prochaine
+      });
     }
-  };
+  });
+  results.sort((a, b) => a.priorite - b.priorite || a.client.localeCompare(b.client));
+  return { results, nonRattachees };
 }
 
 function guessDateField(headers) {
   const exact = headers.find(h => /^date$/i.test(h));
   if (exact) return exact;
-  const patterns = [/date/i, /created/i, /modifi/i, /time/i, /jour/i];
-  for (const p of patterns) {
-    const h = headers.find(x => p.test(x));
-    if (h) return h;
-  }
-  return headers[0] || "";
+  const h = headers.find(x => /date|created|modifi|time|jour/i.test(x));
+  return h || headers[0] || "";
 }
-
-function guessKey(headers, oppHeader) {
-  if (!oppHeader) return headers[0] || "";
-  const base = oppHeader.toLowerCase().trim();
-  const direct = headers.find(h => h.toLowerCase().trim() === base);
+function guessKey(headers, ref) {
+  if (!ref) return headers[0] || "";
+  const direct = headers.find(h => h.toLowerCase().trim() === ref.toLowerCase().trim());
   if (direct) return direct;
-  if (/id/i.test(base)) {
+  if (/id/i.test(ref)) {
     const h = headers.find(x => /id/i.test(x) && /opportun/i.test(x)) || headers.find(x => /id/i.test(x));
     if (h) return h;
   }
-  const societe = headers.find(x => /soci/i.test(x)) || headers.find(x => /client/i.test(x)) || headers.find(x => /prospect/i.test(x));
-  if (societe) return societe;
-  return headers[0] || "";
+  const s = headers.find(x => /soci|client|prospect/i.test(x));
+  return s || headers[0] || "";
 }
 
-const state = { activites: null, commentaires: null, opportunites: null };
+const state = { activites: null, commentaires: null, opportunites: null, taches: null };
 
-function readFile(file, cb) {
+function readFileText(file, cb) {
   const reader = new FileReader();
   reader.onload = e => {
     let text = e.target.result;
@@ -283,9 +307,7 @@ function readFile(file, cb) {
       const r2 = new FileReader();
       r2.onload = e2 => cb(file.name, e2.target.result);
       r2.readAsText(file, "windows-1252");
-    } else {
-      cb(file.name, text);
-    }
+    } else cb(file.name, text);
   };
   reader.onerror = () => cb(file.name, null);
   reader.readAsText(file, "UTF-8");
@@ -294,15 +316,12 @@ function readFile(file, cb) {
 function handleFile(slot, file) {
   if (!file) return;
   const meta = document.getElementById("m-" + slot);
-  meta.textContent = file.name + " — lecture en cours… (" + Math.round(file.size / 1024) + " Ko)";
-  readFile(file, (name, text) => {
-    if (text === null) {
-      meta.textContent = name + " — ERREUR de lecture du fichier";
-      return;
-    }
+  meta.textContent = file.name + " — lecture…";
+  readFileText(file, (name, text) => {
+    if (text === null) { meta.textContent = name + " — ERREUR de lecture"; return; }
     try {
       state[slot] = parseCSV(text);
-      meta.textContent = name + " — " + state[slot].data.length + " lignes — séparateur « " + state[slot].delimiter + " »";
+      meta.textContent = name + " — " + state[slot].data.length + " lignes — sep « " + state[slot].delimiter + " »";
       document.getElementById("c-" + slot).textContent = "Colonnes : " + state[slot].headers.join(", ");
     } catch (err) {
       meta.textContent = name + " — ERREUR : " + err.message;
@@ -316,6 +335,7 @@ function loadFiles() {
   handleFile("activites", document.getElementById("f-activites").files[0]);
   handleFile("commentaires", document.getElementById("f-commentaires").files[0]);
   handleFile("opportunites", document.getElementById("f-opportunites").files[0]);
+  handleFile("taches", document.getElementById("f-taches").files[0]);
 }
 
 function setupDropZone(boxId, inputId, slot) {
@@ -338,28 +358,31 @@ function setupDropZone(boxId, inputId, slot) {
 setupDropZone("box-activites", "f-activites", "activites");
 setupDropZone("box-commentaires", "f-commentaires", "commentaires");
 setupDropZone("box-opportunites", "f-opportunites", "opportunites");
+setupDropZone("box-taches", "f-taches", "taches");
 
 function maybeShowConfig() {
   const btn = document.getElementById("btn-analyse");
-  if (!state.activites || !state.commentaires || !state.opportunites) {
+  const all = state.activites && state.commentaires && state.opportunites && state.taches;
+  if (!all) {
     btn.disabled = true;
-    const missing = ["activites", "commentaires", "opportunites"].filter(s => !state[s]);
+    const missing = ["activites", "commentaires", "opportunites", "taches"].filter(s => !state[s]);
     btn.textContent = "Analyser (en attente : " + missing.join(", ") + ")";
     return;
   }
   btn.disabled = false;
   btn.textContent = "Analyser";
   document.getElementById("join-info").textContent =
-    "Jointures : Opportunités[champ A] = Activités[champ B]  et  Opportunités[champ C] = Commentaires[champ D] " +
-    "(comparaison insensible à la casse). Vérifiez les champs ci-dessous.";
-  const oppIdGuess = state.opportunites.headers.find(h => /^id/i.test(h)) || state.opportunites.headers[0];
-  const oppSocGuess = state.opportunites.headers.find(h => /client|prospect|soci/i.test(h)) || oppIdGuess;
-  fillSelect("sel-key-opp-act", state.opportunites.headers, oppSocGuess);
-  fillSelect("sel-key-act", state.activites.headers, guessKey(state.activites.headers, oppSocGuess));
-  fillSelect("sel-key-opp-com", state.opportunites.headers, oppIdGuess);
-  fillSelect("sel-key-com", state.commentaires.headers, guessKey(state.commentaires.headers, oppIdGuess));
+    "Jointures : Opportunités ↔ Activités (champs 1-2), Opportunités ↔ Commentaires (champs 3-4), Tâches[Liaisons] ↔ Opportunités (Identifiant / ID / client / contact).";
+  const oppId = state.opportunites.headers.find(h => /^id/i.test(h)) || state.opportunites.headers[0];
+  const oppSoc = state.opportunites.headers.find(h => /client|prospect|soci/i.test(h)) || oppId;
+  fillSelect("sel-key-opp-act", state.opportunites.headers, oppSoc);
+  fillSelect("sel-key-act", state.activites.headers, guessKey(state.activites.headers, oppSoc));
+  fillSelect("sel-key-opp-com", state.opportunites.headers, oppId);
+  fillSelect("sel-key-com", state.commentaires.headers, guessKey(state.commentaires.headers, oppId));
   fillSelect("sel-date-act", state.activites.headers, guessDateField(state.activites.headers));
   fillSelect("sel-date-com", state.commentaires.headers, guessDateField(state.commentaires.headers));
+  fillSelect("sel-date-tache", state.taches.headers, guessDateField(state.taches.headers));
+  fillSelect("sel-link-tache", state.taches.headers, state.taches.headers.find(h => /liaison/i.test(h)) || state.taches.headers[0]);
 }
 
 function fillSelect(id, options, selected) {
@@ -373,70 +396,66 @@ function fillSelect(id, options, selected) {
   }
 }
 
-function runAnalysis() {
-  const keyOppAct = document.getElementById("sel-key-opp-act").value;
-  const keyAct = document.getElementById("sel-key-act").value;
-  const keyOppCom = document.getElementById("sel-key-opp-com").value;
-  const keyCom = document.getElementById("sel-key-com").value;
-  const dAct = document.getElementById("sel-date-act").value;
-  const dCom = document.getElementById("sel-date-com").value;
-  const { results, stats } = analyze(
-    state.opportunites.data, state.activites.data, state.commentaires.data,
-    keyOppAct, keyAct, keyOppCom, keyCom, dAct, dCom
-  );
-  window.__lastAnalysis = { results, stats, key: keyOppCom };
-  renderResults(results, stats);
-  document.getElementById("result-section").classList.remove("hidden");
-}
-
-function renderResults(results, stats) {
-  const onlyFlagged = document.getElementById("chk-flagged").checked;
-  document.getElementById("stats").innerHTML =
-    "<span>Affaires analysées : <b>" + stats.total + "</b></span>" +
-    "<span>🚩 Signalées : <b style='color:#d64541'>" + stats.flagged + "</b></span>" +
-    "<span>Sans activité &gt; " + SEUIL_JOURS + " j : <b style='color:#e8a13a'>" + stats.actInactif + "</b></span>" +
-    "<span>Sans commentaire &gt; " + SEUIL_JOURS + " j : <b style='color:#e8a13a'>" + stats.comInactif + "</b></span>";
-  const key = window.__lastAnalysis.key;
-  const oppHeaders = state.opportunites.headers.filter(h => h !== key).slice(0, 4);
-  const thead = document.getElementById("thead");
-  thead.innerHTML = "<tr><th>" + key + "</th>" + oppHeaders.map(h => "<th>" + h + "</th>").join("") +
-    "<th>Dernière activité</th><th>Jours</th><th>Dernier commentaire</th><th>Jours</th><th>Statut</th></tr>";
-  const tbody = document.getElementById("tbody");
-  tbody.innerHTML = "";
-  const shown = onlyFlagged ? results.filter(r => r.flagged) : results;
-  for (const r of shown) {
-    const tr = document.createElement("tr");
-    tr.className = r.flagged ? "flagged" : "ok";
-    let badge;
-    if (r.jAct === null && r.jCom === null) badge = "<span class='badge bad'>Aucune donnée</span>";
-    else if (r.actInactif && r.comInactif) badge = "<span class='badge bad'>Inactif (act. + com.)</span>";
-    else if (r.actInactif) badge = "<span class='badge warn'>Activité &gt; " + SEUIL_JOURS + " j</span>";
-    else if (r.comInactif) badge = "<span class='badge warn'>Commentaire &gt; " + SEUIL_JOURS + " j</span>";
-    else badge = "<span class='badge good'>Actif</span>";
-    tr.innerHTML = "<td>" + esc(r.key) + "</td>" +
-      oppHeaders.map(h => "<td>" + esc(r.row[h] || "") + "</td>").join("") +
-      "<td>" + fmtDate(r.lastAct) + "</td><td>" + (r.jAct === null ? "—" : r.jAct + " j") + "</td>" +
-      "<td>" + fmtDate(r.lastCom) + "</td><td>" + (r.jCom === null ? "—" : r.jCom + " j") + "</td>" +
-      "<td>" + badge + "</td>";
-    tbody.appendChild(tr);
-  }
-}
-
 function esc(s) {
   return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
+function runAnalysis() {
+  const { results, nonRattachees } = analyze(
+    state.opportunites.data, state.activites.data, state.commentaires.data, state.taches.data,
+    document.getElementById("sel-key-opp-act").value,
+    document.getElementById("sel-key-act").value,
+    document.getElementById("sel-key-opp-com").value,
+    document.getElementById("sel-key-com").value,
+    document.getElementById("sel-date-act").value,
+    document.getElementById("sel-date-com").value,
+    document.getElementById("sel-date-tache").value,
+    document.getElementById("sel-link-tache").value
+  );
+  window.__last = { results, nonRattachees };
+  renderResults(results, nonRattachees);
+  document.getElementById("result-section").classList.remove("hidden");
+}
+
+function renderResults(results, nonRattachees) {
+  const prios = [1, 2, 3].map(p => "Prio " + p + " : <b>" + results.filter(r => r.priorite === p).length + "</b>").join(" &nbsp; ");
+  document.getElementById("stats").innerHTML =
+    "<span>Affaires analysées : <b>" + state.opportunites.data.length + "</b></span>" +
+    "<span>🚩 Totalement inactives : <b style='color:#d64541'>" + results.length + "</b></span>" +
+    "<span>" + prios + "</span>" +
+    (nonRattachees ? "<span>⚠ " + nonRattachees + " tâche(s) non rattachée(s)</span>" : "");
+  const thead = document.getElementById("thead");
+  thead.innerHTML = "<tr><th>Prio</th><th>ID</th><th>Identifiant</th><th>Client</th><th>Nom</th><th>Collaborateur</th>" +
+    "<th>Dernière activité</th><th>Jours</th><th>Dernier commentaire</th><th>Jours</th>" +
+    "<th>Actions</th><th>Tâches ouvertes</th><th>En retard</th><th>Futures</th><th>Prochaine tâche</th></tr>";
+  const tbody = document.getElementById("tbody");
+  tbody.innerHTML = "";
+  for (const r of results) {
+    const tr = document.createElement("tr");
+    tr.className = "p" + r.priorite;
+    tr.innerHTML = "<td><span class='badge b" + r.priorite + "'>" + r.priorite + "</span></td>" +
+      "<td>" + esc(r.id) + "</td><td>" + esc(r.identifiant) + "</td><td>" + esc(r.client) + "</td>" +
+      "<td>" + esc(r.nom) + "</td><td>" + esc(r.collaborateur) + "</td>" +
+      "<td>" + fmtDate(r.lastAct) + "</td><td>" + (r.jAct === null ? "—" : r.jAct + " j") + "</td>" +
+      "<td>" + fmtDate(r.lastCom) + "</td><td>" + (r.jCom === null ? "—" : r.jCom + " j") + "</td>" +
+      "<td>" + r.actionsTotal + "</td><td>" + r.tachesOuvertes + "</td><td>" + r.tachesEnRetard + "</td>" +
+      "<td>" + r.tachesFutures + "</td><td>" + fmtDate(r.prochaineTache) + "</td>";
+    tbody.appendChild(tr);
+  }
+}
+
 function exportCSV() {
-  if (!window.__lastAnalysis) return;
-  const { results, key } = window.__lastAnalysis;
-  const flagged = results.filter(r => r.flagged);
-  const headers = [key, "Dernière activité", "Jours depuis activité", "Dernier commentaire", "Jours depuis commentaire", "Problème"];
+  if (!window.__last) return;
+  const headers = ["priorite", "id", "identifiant", "client", "nom", "collaborateur",
+    "derniere_activite", "jours_activite", "dernier_commentaire", "jours_commentaire",
+    "actions_total", "taches_ouvertes", "taches_en_retard", "taches_futures", "prochaine_tache"];
   const lines = [headers.join(";")];
-  for (const r of flagged) {
-    const pb = [];
-    if (r.actInactif) pb.push(r.jAct === null ? "aucune activité" : "activité > " + SEUIL_JOURS + " j");
-    if (r.comInactif) pb.push(r.jCom === null ? "aucun commentaire" : "commentaire > " + SEUIL_JOURS + " j");
-    lines.push([r.key, fmtDate(r.lastAct), r.jAct === null ? "" : r.jAct, fmtDate(r.lastCom), r.jCom === null ? "" : r.jCom, pb.join(" + ")]
+  for (const r of window.__last.results) {
+    lines.push([r.priorite, r.id, r.identifiant, r.client, r.nom, r.collaborateur,
+      r.lastAct ? r.lastAct.toISOString().slice(0, 10) : "", r.jAct === null ? "" : r.jAct,
+      r.lastCom ? r.lastCom.toISOString().slice(0, 10) : "", r.jCom === null ? "" : r.jCom,
+      r.actionsTotal, r.tachesOuvertes, r.tachesEnRetard, r.tachesFutures,
+      r.prochaineTache ? r.prochaineTache.toISOString().slice(0, 10) : ""]
       .map(v => '"' + String(v).replace(/"/g, '""') + '"').join(";"));
   }
   const blob = new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
@@ -446,29 +465,13 @@ function exportCSV() {
   a.click();
 }
 
-window.addEventListener("error", e => {
-  const b = document.getElementById("error-banner");
-  b.classList.remove("hidden");
-  b.textContent = "ERREUR JavaScript : " + e.message + " (ligne " + e.lineno + ")";
-});
-
-["f-activites", "f-commentaires", "f-opportunites"].forEach(id => {
+["f-activites", "f-commentaires", "f-opportunites", "f-taches"].forEach(id => {
   const el = document.getElementById(id);
   el.addEventListener("change", loadFiles);
   el.addEventListener("input", loadFiles);
 });
-document.getElementById("btn-analyse").addEventListener("click", () => {
-  if (document.getElementById("btn-analyse").disabled) { maybeShowConfig(); return; }
-  runAnalysis();
-});
-document.getElementById("chk-flagged").addEventListener("change", () => {
-  if (window.__lastAnalysis) renderResults(window.__lastAnalysis.results, window.__lastAnalysis.stats);
-});
+document.getElementById("btn-analyse").addEventListener("click", runAnalysis);
 document.getElementById("btn-export").addEventListener("click", exportCSV);
-
-document.getElementById("ready-indicator").textContent = "script prêt — version avec diagnostic";
-
-window.CVTOOLS = { parseCSV, detectDelimiter, parseDateFr, daysBetween, analyze };
 </script>
 </body>
 </html>
