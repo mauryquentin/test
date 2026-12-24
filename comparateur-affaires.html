@@ -118,7 +118,8 @@
     <h2>3. Résultats</h2>
     <div class="stats" id="stats"></div>
     <div class="toolbar">
-      <button class="secondary" id="btn-export">Exporter les affaires inactives (CSV)</button>
+      <button class="secondary" id="btn-export">Exporter CSV</button>
+      <button class="secondary" id="btn-export-xls">Exporter Excel (.xls, mise en forme conservée)</button>
     </div>
     <div id="results">
       <table>
@@ -478,6 +479,41 @@ function exportCSV() {
 });
 document.getElementById("btn-analyse").addEventListener("click", runAnalysis);
 document.getElementById("btn-export").addEventListener("click", exportCSV);
+document.getElementById("btn-export-xls").addEventListener("click", exportXLS);
+
+function exportXLS() {
+  if (!window.__last) return;
+  const headers = ["priorite", "id", "identifiant", "client", "nom", "collaborateur", "date_creation",
+    "derniere_activite", "jours_activite", "dernier_commentaire", "jours_commentaire",
+    "actions_total", "taches_ouvertes", "taches_en_retard", "taches_futures", "prochaine_tache"];
+  const cols = ["priorite", "id", "identifiant", "client", "nom", "collaborateur"];
+  const rowsHtml = window.__last.results.map(r => {
+    const color = { 1: "#fdecea", 2: "#fef6e7", 3: "#f2faf4" }[r.priorite];
+    const badge = { 1: "#d64541", 2: "#e8a13a", 3: "#2c8a4b" }[r.priorite];
+    const cells = [`<td style="background:${badge};color:#fff;font-weight:bold;text-align:center">${r.priorite}</td>`];
+    const vals = [r.id, r.identifiant, r.client, r.nom, r.collaborateur,
+      r.dateCreation ? r.dateCreation.toISOString().slice(0, 10) : "",
+      r.lastAct ? r.lastAct.toISOString().slice(0, 10) : "", r.jAct === null ? "" : r.jAct,
+      r.lastCom ? r.lastCom.toISOString().slice(0, 10) : "", r.jCom === null ? "" : r.jCom,
+      r.actionsTotal, r.tachesOuvertes, r.tachesEnRetard, r.tachesFutures,
+      r.prochaineTache ? r.prochaineTache.toISOString().slice(0, 10) : ""];
+    for (const v of vals) cells.push("<td>" + esc(v) + "</td>");
+    return `<tr style="background:${color}">` + cells.join("") + "</tr>";
+  }).join("\n");
+  const headersHtml = headers.map(h => "<th>" + h + "</th>").join("");
+  const xls = `<html><head><meta charset="utf-8"><style>
+table { border-collapse: collapse; font-family: Arial; font-size: 11px; }
+th, td { border: 1px solid #999; padding: 4px 8px; }
+th { background: #1f3b57; color: #fff; }
+</style></head><body><table>
+<tr>${headersHtml}</tr>
+${rowsHtml}</table></body></html>`;
+  const blob = new Blob(["\ufeff" + xls], { type: "application/vnd.ms-excel" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "affaires_inactives.xls";
+  a.click();
+}
 </script>
 </body>
 </html>

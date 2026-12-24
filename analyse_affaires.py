@@ -216,6 +216,34 @@ def main():
 
     inactives.sort(key=lambda r: (r["priorite"], r["client"]))
 
+    champs_xls = ["priorite", "id", "identifiant", "client", "nom", "collaborateur",
+                  "date_creation", "derniere_activite", "jours_activite", "dernier_commentaire", "jours_commentaire",
+                  "actions_total", "taches_ouvertes", "taches_en_retard", "taches_futures", "prochaine_tache", "probleme"]
+    # Export Excel (.xls = HTML stylé, conserve les couleurs de l'app)
+    def esc_html(v):
+        return str(v).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    rows_html = ""
+    for r in inactives:
+        color = {1: "#fdecea", 2: "#fef6e7", 3: "#f2faf4"}[r["priorite"]]
+        badge = {1: "#d64541", 2: "#e8a13a", 3: "#2c8a4b"}[r["priorite"]]
+        cells = [f'<td style="background:{badge};color:#fff;font-weight:bold;text-align:center">{r["priorite"]}</td>']
+        for k in ["id", "identifiant", "client", "nom", "collaborateur", "date_creation",
+                  "derniere_activite", "jours_activite", "dernier_commentaire", "jours_commentaire",
+                  "actions_total", "taches_ouvertes", "taches_en_retard", "taches_futures",
+                  "prochaine_tache", "probleme"]:
+            cells.append(f"<td>{esc_html(r[k])}</td>")
+        rows_html += f'<tr style="background:{color}">' + "".join(cells) + "</tr>\n"
+    headers_html = "".join(f"<th>{h}</th>" for h in champs_xls)
+    xls = f"""<html><head><meta charset="utf-8"><style>
+table {{ border-collapse: collapse; font-family: Arial; font-size: 11px; }}
+th, td {{ border: 1px solid #999; padding: 4px 8px; }}
+th {{ background: #1f3b57; color: #fff; }}
+</style></head><body><table>
+<tr>{headers_html}</tr>
+{rows_html}</table></body></html>"""
+    with open("affaires_inactives.xls", "w", encoding="utf-8") as f:
+        f.write(xls)
+
     with open("affaires_inactives.csv", "w", newline="", encoding="utf-8-sig") as f:
         w = csv.DictWriter(f, delimiter=";", fieldnames=[
             "priorite", "id", "identifiant", "client", "nom", "collaborateur",
@@ -235,7 +263,7 @@ def main():
         print(f"  Priorité {p} : {n} affaire(s)")
     if non_rattachees:
         print(f"Note : {non_rattachees} tâche(s) non rattachées à une opportunité (Liaisons sans correspondance).")
-    print("Résultat exporté dans : affaires_inactives.csv")
+    print("Résultats exportés dans : affaires_inactives.csv et affaires_inactives.xls (mise en forme conservée)")
 
 
 if __name__ == "__main__":

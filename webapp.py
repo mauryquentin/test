@@ -33,7 +33,7 @@ TASK_LINK = "Liaisons"
 OPP_LINK_KEYS = ["Identifiant", "ID Sellsy", "Client / Prospect", "Nom contact",
                  "Civilité contact", "Prénom contact"]
 
-dernier_export = {"csv": ""}
+dernier_export = {"csv": "", "xls": ""}
 
 PAGE = """<!DOCTYPE html>
 <html lang="fr"><head><meta charset="UTF-8">
@@ -225,6 +225,15 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
     def do_GET(self):
+        if self.path == "/export.xls":
+            data = dernier_export["xls"].encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/vnd.ms-excel")
+            self.send_header("Content-Disposition", 'attachment; filename="affaires_inactives.xls"')
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
         if self.path == "/export.csv":
             data = dernier_export["csv"].encode("utf-8-sig")
             self.send_response(200)
@@ -269,6 +278,22 @@ class Handler(BaseHTTPRequestHandler):
         w.writeheader()
         w.writerows(inactives)
         dernier_export["csv"] = buf.getvalue()
+        rows_html = ""
+        for r in inactives:
+            color = {1: "#fdecea", 2: "#fef6e7", 3: "#f2faf4"}[r["priorite"]]
+            badge = {1: "#d64541", 2: "#e8a13a", 3: "#2c8a4b"}[r["priorite"]]
+            cells = [f'<td style="background:{badge};color:#fff;font-weight:bold;text-align:center">{r["priorite"]}</td>']
+            for k in champs[1:]:
+                cells.append(f"<td>{esc(r[k])}</td>")
+            rows_html += f'<tr style="background:{color}">' + "".join(cells) + "</tr>\n"
+        headers_html = "".join(f"<th>{esc(h)}</th>" for h in champs)
+        dernier_export["xls"] = f"""<html><head><meta charset="utf-8"><style>
+table {{ border-collapse: collapse; font-family: Arial; font-size: 11px; }}
+th, td {{ border: 1px solid #999; padding: 4px 8px; }}
+th {{ background: #1f3b57; color: #fff; }}
+</style></head><body><table>
+<tr>{headers_html}</tr>
+{rows_html}</table></body></html>"""
 
         lignes = "".join(
             f'<tr class="p{r["priorite"]}"><td><span class="badge b{r["priorite"]}">{r["priorite"]}</span></td>'
@@ -288,7 +313,8 @@ class Handler(BaseHTTPRequestHandler):
   <div class="stats">{total} affaires analysées — <b style="color:#d64541">{len(inactives)}</b> totalement inactives
   (ni activité ni commentaire depuis plus de {SEUIL_JOURS} j) &nbsp;|&nbsp;{prios}
   {"<br>Note : " + str(non_rattachees) + " tâche(s) non rattachée(s)." if non_rattachees else ""}</div>
-  <p><a class="dl" href="/export.csv">⬇ Télécharger affaires_inactives.csv</a></p>
+  <p><a class="dl" href="/export.csv">⬇ Télécharger affaires_inactives.csv</a>
+  <a class="dl" style="background:#1f6fb2;margin-left:8px" href="/export.xls">⬇ Télécharger affaires_inactives.xls (Excel, mise en forme conservée)</a></p>
   <div id="results"><table>
   <tr><th>Prio</th><th>ID</th><th>Identifiant</th><th>Client</th><th>Nom</th><th>Collaborateur</th><th>Créée le</th>
   <th>Dernière activité</th><th>Jours</th><th>Dernier commentaire</th><th>Jours</th>
