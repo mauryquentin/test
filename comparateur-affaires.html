@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Affaires inactives &gt; 30 jours — activités, commentaires, opportunités, tâches</title>
+<style>
+  * { box-sizing: border-box; font-family: "Segoe UI", Arial, sans-serif; }
+  body { margin: 0; background: #f4f6f8; color: #222; }
+  header { background: #1f3b57; color: #fff; padding: 16px 24px; }
+  header h1 { margin: 0; font-size: 20px; }
+  main { max-width: 1200px; margin: 0 auto; padding: 20px; }
+  section { background: #fff; border: 1px solid #dde3e8; border-radius: 8px; padding: 16px 20px; margin-bottom: 20px; }
+  h2 { font-size: 16px; margin: 0 0 12px; color: #1f3b57; }
+  .files { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .file-box { border: 1px dashed #b9c4cd; border-radius: 6px; padding: 12px; }
+  .file-box label { font-weight: 600; display: block; margin-bottom: 6px; }
+  .file-box .meta { font-size: 12px; color: #5a6a76; margin-top: 6px; word-break: break-all; }
+  .cols { font-size: 11px; color: #7a8894; margin-top: 4px; max-height: 70px; overflow: auto; }
+  select, button { padding: 8px 10px; border: 1px solid #b9c4cd; border-radius: 6px; font-size: 14px; background: #fff; }
+  button { background: #1f6fb2; border-color: #1f6fb2; color: #fff; cursor: pointer; font-weight: 600; }
+  button:disabled { background: #9db8cc; border-color: #9db8cc; cursor: default; }
+  button.secondary { background: #fff; color: #1f3b57; border-color: #1f3b57; }
+  .config { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; align-items: end; }
+  .config label { font-size: 13px; font-weight: 600; display: block; margin-bottom: 4px; }
+  .config select { width: 100%; }
+  .info { font-size: 13px; color: #1f3b57; background: #e8f0f8; border: 1px solid #bcd4ea; border-radius: 6px; padding: 8px 12px; margin-top: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { border: 1px solid #dde3e8; padding: 6px 8px; text-align: left; }
+  th { background: #eef2f5; position: sticky; top: 0; }
+  tr.p1 { background: #fdecea; } tr.p2 { background: #fef6e7; } tr.p3 { background: #f2faf4; }
+  .badge { display: inline-block; width: 22px; text-align: center; border-radius: 50%; color: #fff; font-weight: 700; }
+  .b1 { background: #d64541; } .b2 { background: #e8a13a; } .b3 { background: #2c8a4b; }
+  .stats { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; font-size: 14px; }
+  .stats b { font-size: 18px; }
+  .toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+  #results { max-height: 520px; overflow: auto; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<header><h1>🔍 Affaires inactives — ni activité ni commentaire depuis plus de 30 jours</h1></header>
+<main>
+
+  <section>
+    <h2>1. Charger les 4 fichiers CSV</h2>
+    <div class="files">
+      <div class="file-box" id="box-activites">
+        <label for="f-activites">📋 Activités</label>
+        <input type="file" id="f-activites">
+        <div class="meta" id="m-activites">Aucun fichier</div>
+        <div class="cols" id="c-activites"></div>
+      </div>
+      <div class="file-box" id="box-commentaires">
+        <label for="f-commentaires">💬 Commentaires</label>
+        <input type="file" id="f-commentaires">
+        <div class="meta" id="m-commentaires">Aucun fichier</div>
+        <div class="cols" id="c-commentaires"></div>
+      </div>
+      <div class="file-box" id="box-opportunites">
+        <label for="f-opportunites">💼 Opportunités</label>
+        <input type="file" id="f-opportunites">
+        <div class="meta" id="m-opportunites">Aucun fichier</div>
+        <div class="cols" id="c-opportunites"></div>
+      </div>
+      <div class="file-box" id="box-taches">
+        <label for="f-taches">✅ Tâches (task.csv)</label>
+        <input type="file" id="f-taches">
+        <div class="meta" id="m-taches">Aucun fichier</div>
+        <div class="cols" id="c-taches"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="config-section">
+    <h2>2. Configurer l'analyse</h2>
+    <div class="info" id="join-info"></div>
+    <br>
+    <div class="config">
+      <div>
+        <label for="sel-key-opp-act">Opportunités → Activités : champ OPPORTUNITÉS</label>
+        <select id="sel-key-opp-act"></select>
+      </div>
+      <div>
+        <label for="sel-key-act">champ correspondant dans ACTIVITÉS</label>
+        <select id="sel-key-act"></select>
+      </div>
+      <div>
+        <label for="sel-key-opp-com">Opportunités → Commentaires : champ OPPORTUNITÉS</label>
+        <select id="sel-key-opp-com"></select>
+      </div>
+      <div>
+        <label for="sel-key-com">champ correspondant dans COMMENTAIRES</label>
+        <select id="sel-key-com"></select>
+      </div>
+      <div>
+        <label for="sel-date-act">Champ date dans les activités</label>
+        <select id="sel-date-act"></select>
+      </div>
+      <div>
+        <label for="sel-date-com">Champ date dans les commentaires</label>
+        <select id="sel-date-com"></select>
+      </div>
+      <div>
+        <label for="sel-date-tache">Champ date dans les tâches</label>
+        <select id="sel-date-tache"></select>
+      </div>
+      <div>
+        <label for="sel-link-tache">Champ de liaison dans les tâches</label>
+        <select id="sel-link-tache"></select>
+      </div>
+    </div>
+    <br>
+    <button id="btn-analyse" disabled>Analyser (en attente des 4 fichiers…)</button>
+  </section>
+
+  <section id="result-section" class="hidden">
+    <h2>3. Résultats</h2>
+    <div class="stats" id="stats"></div>
+    <div class="toolbar">
+      <button class="secondary" id="btn-export">Exporter CSV</button>
+      <button class="secondary" id="btn-export-xls">Exporter Excel (.xlsx, couleurs conservées)</button>
+    </div>
+    <div id="results">
+      <table>
+        <thead id="thead"></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+
+<script>
+"use strict";
+
+const SEUIL_JOURS = 30;
+const CREATION_MIN_JOURS = 90;  // on ignore les opportunités créées depuis moins de 90 jours
+const OPP_CREATED = "Date de création";
+
+function detectDelimiter(text) {
+  const firstLine = text.split(/\r?\n/).find(l => l.trim() !== "") || "";
+  const candidates = [";", ",", "\t", "|"];
+  let best = ",", bestCount = 0;
+  for (const c of candidates) {
+    const count = firstLine.split(c).length - 1;
+    if (count > bestCount) { best = c; bestCount = count; }
+  }
+  return best;
+}
+
+function parseCSV(text) {
+  const sep = detectDelimiter(text);
+  const rows = [];
+  let row = [], field = "", inQuotes = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inQuotes) {
+      if (c === '"') {
+        if (text[i + 1] === '"') { field += '"'; i++; }
+        else inQuotes = false;
+      } else field += c;
+    } else {
+      if (c === '"') inQuotes = true;
+      else if (c === sep) { row.push(field); field = ""; }
+      else if (c === '\n' || c === '\r') {
+        if (c === '\r' && text[i + 1] === '\n') i++;
+        row.push(field); field = "";
+        if (row.length > 1 || row[0] !== "") rows.push(row);
+        row = [];
+      } else field += c;
+    }
+  }
+  if (field !== "" || row.length > 0) { row.push(field); rows.push(row); }
+  if (rows.length === 0) return { headers: [], data: [], delimiter: sep };
+  const headers = rows[0].map(h => h.trim());
+  const data = rows.slice(1).map(r => {
+    const obj = {};
+    headers.forEach((h, i) => { obj[h] = (r[i] !== undefined ? r[i] : "").trim(); });
+    return obj;
+  });
+  return { headers, data, delimiter: sep };
+}
+
+function parseDateFr(str) {
+  if (!str) return null;
+  const s = str.trim();
+  let m = s.match(/^(\d{4})-(\d{2})-(\d{2})([T ](\d{2}):(\d{2})(:(\d{2}))?)?/);
+  if (m) return new Date(+m[1], +m[2] - 1, +m[3], +(m[5] || 0), +(m[6] || 0), +(m[8] || 0));
+  m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})([ T](\d{1,2}):(\d{2})(:(\d{2}))?)?/);
+  if (m) return new Date(+m[3], +m[2] - 1, +m[1], +(m[5] || 0), +(m[6] || 0), +(m[8] || 0));
+  const d = new Date(s);
+  return isNaN(d.getTime()) ? null : d;
+}
+
+function normKey(v) { return String(v || "").trim().toLowerCase(); }
+function daysBetween(d1, d2) { return Math.floor((d2 - d1) / 86400000); }
+function fmtDate(d) {
+  if (!d) return "—";
+  const p = n => String(n).padStart(2, "0");
+  return p(d.getDate()) + "/" + p(d.getMonth() + 1) + "/" + d.getFullYear();
+}
+function clesOpp(o) {
+  const cles = new Set();
+  for (const k of ["Identifiant", "ID Sellsy", "Client / Prospect", "Nom contact", "Civilité contact", "Prénom contact"]) {
+    const v = normKey(o[k]);
+    if (v) cles.add(v);
+  }
+  const pn = normKey(o["Prénom contact"]), nc = normKey(o["Nom contact"]);
+  if (pn && nc) cles.add(pn + " " + nc);
+  return cles;
+}
+
+function analyze(opps, acts, coms, tasks, keyOppAct, keyAct, keyOppCom, keyCom, dAct, dCom, dTask, linkTask) {
+  const dernierAct = new Map(), actTotal = new Map();
+  for (const a of acts) {
+    const k = normKey(a[keyAct]);
+    const d = parseDateFr(a[dAct]);
+    if (k && d) {
+      if (!dernierAct.has(k) || d > dernierAct.get(k)) dernierAct.set(k, d);
+      actTotal.set(k, (actTotal.get(k) || 0) + 1);
+    }
+  }
+  const dernierCom = new Map(), comTotal = new Map();
+  for (const c of coms) {
+    const k = normKey(c[keyCom]);
+    const d = parseDateFr(c[dCom]);
+    if (k && d) {
+      if (!dernierCom.has(k) || d > dernierCom.get(k)) dernierCom.set(k, d);
+      comTotal.set(k, (comTotal.get(k) || 0) + 1);
+    }
+  }
+  const tachesParOpp = new Map();
+  let nonRattachees = 0;
+  for (const t of tasks) {
+    const d = parseDateFr(t[dTask]);
+    const tokens = String(t[linkTask] || "").split(",").map(normKey).filter(x => x);
+    let trouve = false;
+    for (const o of opps) {
+      if (tokens.length && [...clesOpp(o)].some(c => tokens.includes(c))) {
+        const id = opps.indexOf(o);
+        if (!tachesParOpp.has(id)) tachesParOpp.set(id, []);
+        tachesParOpp.get(id).push(d);
+        trouve = true;
+        break;
+      }
+    }
+    if (!trouve) nonRattachees++;
+  }
+
+  const today = new Date();
+  const results = [];
+  opps.forEach((o, idx) => {
+    const dc = parseDateFr(o[OPP_CREATED]);
+    if (dc && daysBetween(dc, today) < CREATION_MIN_JOURS) return; // créée récemment -> ignorée
+    const ka = normKey(o[keyOppAct]), kc = normKey(o[keyOppCom]);
+    const la = ka ? dernierAct.get(ka) || null : null;
+    const lc = kc ? dernierCom.get(kc) || null : null;
+    const jAct = la ? daysBetween(la, today) : null;
+    const jCom = lc ? daysBetween(lc, today) : null;
+    const actInactif = jAct === null || jAct > SEUIL_JOURS;
+    const comInactif = jCom === null || jCom > SEUIL_JOURS;
+    if (actInactif && comInactif) {
+      const nbActions = (actTotal.get(ka) || 0) + (comTotal.get(kc) || 0);
+      const priorite = nbActions === 0 ? 1 : (nbActions <= 3 ? 2 : 3);
+      const datesTaches = tachesParOpp.get(idx) || [];
+      const enRetard = datesTaches.filter(d => d && d < today).length;
+      const futures = datesTaches.filter(d => d && d >= today);
+      const prochaine = futures.length ? new Date(Math.min(...futures)) : null;
+      results.push({
+        priorite, row: o,
+        id: o[keyOppCom] || "", identifiant: o["Identifiant"] || "",
+        client: o[keyOppAct] || "", nom: o["Nom"] || "",
+        collaborateur: o["Collaborateur affecté"] || "",
+        dateCreation: dc,
+        lastAct: la, lastCom: lc, jAct, jCom,
+        actionsTotal: nbActions,
+        tachesOuvertes: datesTaches.length, tachesEnRetard: enRetard,
+        tachesFutures: futures.length + datesTaches.filter(d => !d).length,
+        prochaineTache: prochaine
+      });
+    }
+  });
+  results.sort((a, b) => a.priorite - b.priorite || a.client.localeCompare(b.client));
+  return { results, nonRattachees };
+}
+
+function guessDateField(headers) {
+  const exact = headers.find(h => /^date$/i.test(h));
+  if (exact) return exact;
+  const h = headers.find(x => /date|created|modifi|time|jour/i.test(x));
+  return h || headers[0] || "";
+}
+function guessKey(headers, ref) {
+  if (!ref) return headers[0] || "";
+  const direct = headers.find(h => h.toLowerCase().trim() === ref.toLowerCase().trim());
+  if (direct) return direct;
+  if (/id/i.test(ref)) {
+    const h = headers.find(x => /id/i.test(x) && /opportun/i.test(x)) || headers.find(x => /id/i.test(x));
+    if (h) return h;
+  }
+  const s = headers.find(x => /soci|client|prospect/i.test(x));
+  return s || headers[0] || "";
+}
+
+const state = { activites: null, commentaires: null, opportunites: null, taches: null };
+
+function readFileText(file, cb) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    let text = e.target.result;
+    if (typeof text === "string" && (text.match(/�/g) || []).length > 5) {
+      const r2 = new FileReader();
+      r2.onload = e2 => cb(file.name, e2.target.result);
+      r2.readAsText(file, "windows-1252");
+    } else cb(file.name, text);
+  };
+  reader.onerror = () => cb(file.name, null);
+  reader.readAsText(file, "UTF-8");
+}
+
+function handleFile(slot, file) {
+  if (!file) return;
+  const meta = document.getElementById("m-" + slot);
+  meta.textContent = file.name + " — lecture…";
+  readFileText(file, (name, text) => {
+    if (text === null) { meta.textContent = name + " — ERREUR de lecture"; return; }
+    try {
+      state[slot] = parseCSV(text);
+      meta.textContent = name + " — " + state[slot].data.length + " lignes — sep « " + state[slot].delimiter + " »";
+      document.getElementById("c-" + slot).textContent = "Colonnes : " + state[slot].headers.join(", ");
+    } catch (err) {
+      meta.textContent = name + " — ERREUR : " + err.message;
+      return;
+    }
+    maybeShowConfig();
+  });
+}
+
+function loadFiles() {
+  handleFile("activites", document.getElementById("f-activites").files[0]);
+  handleFile("commentaires", document.getElementById("f-commentaires").files[0]);
+  handleFile("opportunites", document.getElementById("f-opportunites").files[0]);
+  handleFile("taches", document.getElementById("f-taches").files[0]);
+}
+
+function setupDropZone(boxId, inputId, slot) {
+  const box = document.getElementById(boxId);
+  const input = document.getElementById(inputId);
+  box.addEventListener("dragover", e => { e.preventDefault(); box.style.background = "#e8f0f8"; });
+  box.addEventListener("dragleave", e => { e.preventDefault(); box.style.background = ""; });
+  box.addEventListener("drop", e => {
+    e.preventDefault();
+    box.style.background = "";
+    const f = e.dataTransfer.files[0];
+    if (f) {
+      const dt = new DataTransfer();
+      dt.items.add(f);
+      input.files = dt.files;
+      handleFile(slot, f);
+    }
+  });
+}
+setupDropZone("box-activites", "f-activites", "activites");
+setupDropZone("box-commentaires", "f-commentaires", "commentaires");
+setupDropZone("box-opportunites", "f-opportunites", "opportunites");
+setupDropZone("box-taches", "f-taches", "taches");
+
+function maybeShowConfig() {
+  const btn = document.getElementById("btn-analyse");
+  const all = state.activites && state.commentaires && state.opportunites && state.taches;
+  if (!all) {
+    btn.disabled = true;
+    const missing = ["activites", "commentaires", "opportunites", "taches"].filter(s => !state[s]);
+    btn.textContent = "Analyser (en attente : " + missing.join(", ") + ")";
+    return;
+  }
+  btn.disabled = false;
+  btn.textContent = "Analyser";
+  document.getElementById("join-info").textContent =
+    "Jointures : Opportunités ↔ Activités (champs 1-2), Opportunités ↔ Commentaires (champs 3-4), Tâches[Liaisons] ↔ Opportunités (Identifiant / ID / client / contact).";
+  const oppId = state.opportunites.headers.find(h => /^id/i.test(h)) || state.opportunites.headers[0];
+  const oppSoc = state.opportunites.headers.find(h => /client|prospect|soci/i.test(h)) || oppId;
+  fillSelect("sel-key-opp-act", state.opportunites.headers, oppSoc);
+  fillSelect("sel-key-act", state.activites.headers, guessKey(state.activites.headers, oppSoc));
+  fillSelect("sel-key-opp-com", state.opportunites.headers, oppId);
+  fillSelect("sel-key-com", state.commentaires.headers, guessKey(state.commentaires.headers, oppId));
+  fillSelect("sel-date-act", state.activites.headers, guessDateField(state.activites.headers));
+  fillSelect("sel-date-com", state.commentaires.headers, guessDateField(state.commentaires.headers));
+  fillSelect("sel-date-tache", state.taches.headers, guessDateField(state.taches.headers));
+  fillSelect("sel-link-tache", state.taches.headers, state.taches.headers.find(h => /liaison/i.test(h)) || state.taches.headers[0]);
+}
+
+function fillSelect(id, options, selected) {
+  const sel = document.getElementById(id);
+  sel.innerHTML = "";
+  for (const o of options) {
+    const opt = document.createElement("option");
+    opt.value = o; opt.textContent = o;
+    if (o === selected) opt.selected = true;
+    sel.appendChild(opt);
+  }
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function runAnalysis() {
+  const { results, nonRattachees } = analyze(
+    state.opportunites.data, state.activites.data, state.commentaires.data, state.taches.data,
+    document.getElementById("sel-key-opp-act").value,
+    document.getElementById("sel-key-act").value,
+    document.getElementById("sel-key-opp-com").value,
+    document.getElementById("sel-key-com").value,
+    document.getElementById("sel-date-act").value,
+    document.getElementById("sel-date-com").value,
+    document.getElementById("sel-date-tache").value,
+    document.getElementById("sel-link-tache").value
+  );
+  window.__last = { results, nonRattachees };
+  renderResults(results, nonRattachees);
+  document.getElementById("result-section").classList.remove("hidden");
+}
+
+function renderResults(results, nonRattachees) {
+  const prios = [1, 2, 3].map(p => "Prio " + p + " : <b>" + results.filter(r => r.priorite === p).length + "</b>").join(" &nbsp; ");
+  document.getElementById("stats").innerHTML =
+    "<span>Affaires analysées : <b>" + state.opportunites.data.length + "</b></span>" +
+    "<span>🚩 Totalement inactives : <b style='color:#d64541'>" + results.length + "</b></span>" +
+    "<span>" + prios + "</span>" +
+    (nonRattachees ? "<span>⚠ " + nonRattachees + " tâche(s) non rattachée(s)</span>" : "");
+  const thead = document.getElementById("thead");
+  thead.innerHTML = "<tr><th>Prio</th><th>ID</th><th>Identifiant</th><th>Client</th><th>Nom</th><th>Collaborateur</th>" +
+    "<th>Dernière activité</th><th>Jours</th><th>Dernier commentaire</th><th>Jours</th>" +
+    "<th>Actions</th><th>Tâches ouvertes</th><th>En retard</th><th>Futures</th><th>Prochaine tâche</th></tr>";
+  const tbody = document.getElementById("tbody");
+  tbody.innerHTML = "";
+  for (const r of results) {
+    const tr = document.createElement("tr");
+    tr.className = "p" + r.priorite;
+    tr.innerHTML = "<td><span class='badge b" + r.priorite + "'>" + r.priorite + "</span></td>" +
+      "<td>" + esc(r.id) + "</td><td>" + esc(r.identifiant) + "</td><td>" + esc(r.client) + "</td>" +
+      "<td>" + esc(r.nom) + "</td><td>" + esc(r.collaborateur) + "</td>" +
+      "<td>" + fmtDate(r.lastAct) + "</td><td>" + (r.jAct === null ? "—" : r.jAct + " j") + "</td>" +
+      "<td>" + fmtDate(r.lastCom) + "</td><td>" + (r.jCom === null ? "—" : r.jCom + " j") + "</td>" +
+      "<td>" + r.actionsTotal + "</td><td>" + r.tachesOuvertes + "</td><td>" + r.tachesEnRetard + "</td>" +
+      "<td>" + r.tachesFutures + "</td><td>" + fmtDate(r.prochaineTache) + "</td>";
+    tbody.appendChild(tr);
+  }
+}
+
+function exportCSV() {
+  if (!window.__last) return;
+  const headers = ["priorite", "id", "identifiant", "client", "nom", "collaborateur",
+    "date_creation", "derniere_activite", "jours_activite", "dernier_commentaire", "jours_commentaire",
+    "actions_total", "taches_ouvertes", "taches_en_retard", "taches_futures", "prochaine_tache"];
+  const lines = [headers.join(";")];
+  for (const r of window.__last.results) {
+    lines.push([r.priorite, r.id, r.identifiant, r.client, r.nom, r.collaborateur,
+      r.dateCreation ? r.dateCreation.toISOString().slice(0, 10) : "",
+      r.lastAct ? r.lastAct.toISOString().slice(0, 10) : "", r.jAct === null ? "" : r.jAct,
+      r.lastCom ? r.lastCom.toISOString().slice(0, 10) : "", r.jCom === null ? "" : r.jCom,
+      r.actionsTotal, r.tachesOuvertes, r.tachesEnRetard, r.tachesFutures,
+      r.prochaineTache ? r.prochaineTache.toISOString().slice(0, 10) : ""]
+      .map(v => '"' + String(v).replace(/"/g, '""') + '"').join(";"));
+  }
+  const blob = new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "affaires_inactives.csv";
+  a.click();
+}
+
+["f-activites", "f-commentaires", "f-opportunites", "f-taches"].forEach(id => {
+  const el = document.getElementById(id);
+  el.addEventListener("change", loadFiles);
+  el.addEventListener("input", loadFiles);
+});
+document.getElementById("btn-analyse").addEventListener("click", runAnalysis);
+document.getElementById("btn-export").addEventListener("click", exportCSV);
+document.getElementById("btn-export-xls").addEventListener("click", exportXLS);
+
+function exportXLS() {
+  if (!window.__last) return;
+  const headers = ["priorite", "id", "identifiant", "client", "nom", "collaborateur", "date_creation",
+    "derniere_activite", "jours_activite", "dernier_commentaire", "jours_commentaire",
+    "actions_total", "taches_ouvertes", "taches_en_retard", "taches_futures", "prochaine_tache"];
+  const rows = window.__last.results.map(r => [
+    r.priorite, r.id, r.identifiant, r.client, r.nom, r.collaborateur,
+    r.dateCreation ? r.dateCreation.toISOString().slice(0, 10) : "",
+    r.lastAct ? r.lastAct.toISOString().slice(0, 10) : "", r.jAct === null ? "" : r.jAct,
+    r.lastCom ? r.lastCom.toISOString().slice(0, 10) : "", r.jCom === null ? "" : r.jCom,
+    r.actionsTotal, r.tachesOuvertes, r.tachesEnRetard, r.tachesFutures,
+    r.prochaineTache ? r.prochaineTache.toISOString().slice(0, 10) : ""
+  ]);
+  const blob = buildXlsx(headers, rows, 0);
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "affaires_inactives.xlsx";
+  a.click();
+}
+
+// ---- mini writer XLSX (zip stored, pur JS) ----
+function crc32(buf) {
+  let table = crc32.table;
+  if (!table) {
+    table = crc32.table = new Int32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+      table[n] = c;
+    }
+  }
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < buf.length; i++) c = table[(c ^ buf[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function dosDateTime(d) {
+  return { time: (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1),
+           date: ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate() };
+}
+function zipStore(files) {
+  const enc = new TextEncoder();
+  const parts = [];
+  const central = [];
+  let offset = 0;
+  const now = dosDateTime(new Date());
+  for (const f of files) {
+    const name = enc.encode(f.name);
+    const data = f.data;
+    const crc = crc32(data);
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true);
+    lh.setUint16(4, 20, true);
+    lh.setUint16(6, 0x0800, true); // UTF-8
+    lh.setUint16(8, 0, true);       // stored
+    lh.setUint16(10, now.time, true);
+    lh.setUint16(12, now.date, true);
+    lh.setUint32(14, crc, true);
+    lh.setUint32(18, data.length, true);
+    lh.setUint32(22, data.length, true);
+    lh.setUint16(26, name.length, true);
+    lh.setUint16(28, 0, true);
+    parts.push(new Uint8Array(lh.buffer), name, data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true);
+    ch.setUint16(4, 20, true);
+    ch.setUint16(6, 20, true);
+    ch.setUint16(8, 0x0800, true);
+    ch.setUint16(10, 0, true);
+    ch.setUint16(12, now.time, true);
+    ch.setUint16(14, now.date, true);
+    ch.setUint32(16, crc, true);
+    ch.setUint32(20, data.length, true);
+    ch.setUint32(24, data.length, true);
+    ch.setUint16(28, name.length, true);
+    ch.setUint32(42, offset, true);
+    central.push(new Uint8Array(ch.buffer), name);
+    offset += 30 + name.length + data.length;
+  }
+  const cdSize = central.reduce((a, b) => a + b.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true);
+  end.setUint16(8, files.length, true);
+  end.setUint16(10, files.length, true);
+  end.setUint32(12, cdSize, true);
+  end.setUint32(16, offset, true);
+  const total = offset + cdSize + 22;
+  const out = new Uint8Array(total);
+  let pos = 0;
+  for (const p of parts) { out.set(p, pos); pos += p.length; }
+  for (const c of central) { out.set(c, pos); pos += c.length; }
+  out.set(new Uint8Array(end.buffer), pos);
+  return new Blob([out], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+}
+function xlsxEscape(v) {
+  return String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+function colLetter(i) {
+  let s = "";
+  i += 1;
+  while (i) { const r = (i - 1) % 26; s = String.fromCharCode(65 + r) + s; i = Math.floor((i - 1) / 26); }
+  return s;
+}
+function buildXlsx(headers, rows, prioIdx) {
+  const enc = new TextEncoder();
+  const fills = ["none", "gray125", "1F3B57", "FDECEA", "FEF6E7", "F2FAF4", "D64541", "E8A13A", "2C8A4B"];
+  const fillsXml = fills.map((v, i) =>
+    `<fill><patternFill patternType="${i >= 2 ? "solid" : (i === 0 ? "none" : "gray125")}">` +
+    (i >= 2 ? `<fgColor rgb="FF${v}"/>` : "") + "</patternFill></fill>").join("");
+  const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><color val="FFFFFF"/><name val="Arial"/></font></fonts>
+<fills count="${fills.length}">${fillsXml}</fills>
+<borders count="2"><border></border><border><left style="thin"><color val="FF999999"/></left><right style="thin"><color val="FF999999"/></right><top style="thin"><color val="FF999999"/></top><bottom style="thin"><color val="FF999999"/></bottom></border></borders>
+<cellXfs count="8"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1"/><xf numFmtId="0" fontId="0" fillId="3" borderId="1" applyFill="1" applyBorder="1"/><xf numFmtId="0" fontId="0" fillId="4" borderId="1" applyFill="1" applyBorder="1"/><xf numFmtId="0" fontId="0" fillId="5" borderId="1" applyFill="1" applyBorder="1"/><xf numFmtId="0" fontId="1" fillId="6" borderId="1" applyFont="1" applyFill="1" applyBorder="1"/><xf numFmtId="0" fontId="1" fillId="7" borderId="1" applyFont="1" applyFill="1" applyBorder="1"/><xf numFmtId="0" fontId="1" fillId="8" borderId="1" applyFont="1" applyFill="1" applyBorder="1"/></cellXfs>
+</styleSheet>`;
+  const cell = (c, r, v, st) => `<c r="${colLetter(c)}${r}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${xlsxEscape(v)}</t></is></c>`;
+  let sheetRows = `<row r="1">${headers.map((h, c) => cell(c, 1, h, 1)).join("")}</row>`;
+  rows.forEach((row, ri) => {
+    const prio = parseInt(row[prioIdx]) || 3;
+    const rowStyle = { 1: 2, 2: 3, 3: 4 }[prio] || 4;
+    const badgeStyle = { 1: 5, 2: 6, 3: 7 }[prio] || 7;
+    sheetRows += `<row r="${ri + 2}">${row.map((v, ci) => cell(ci, ri + 2, v, ci === prioIdx ? badgeStyle : rowStyle)).join("")}</row>`;
+  });
+  const sheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${sheetRows}</sheetData></worksheet>`;
+  const contentTypes = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`;
+  const rels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
+  const workbook = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Affaires inactives" sheetId="1" r:id="rId1"/></sheets></workbook>`;
+  const wbRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+  return zipStore([
+    { name: "[Content_Types].xml", data: enc.encode(contentTypes) },
+    { name: "_rels/.rels", data: enc.encode(rels) },
+    { name: "xl/workbook.xml", data: enc.encode(workbook) },
+    { name: "xl/_rels/workbook.xml.rels", data: enc.encode(wbRels) },
+    { name: "xl/styles.xml", data: enc.encode(stylesXml) },
+    { name: "xl/worksheets/sheet1.xml", data: enc.encode(sheetXml) }
+  ]);
+}
+</script>
+</body>
+</html>
